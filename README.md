@@ -1,23 +1,38 @@
 # oilanalysis
 
-oilanalysis trains and tests classifiers on oil-analysis data with each engine kept wholly in the
-training or the test set. It measures how much row-level splitting, preprocessing fitted on all
-rows, and settings picked on the test fold raise the scores, and it lists the expert-assigned grades
-that a set of models agree should be different, so an expert can review them. Its main model is a
-nested dichotomy of logistic regressions (ND-LR), fitted with
-[ndscape](https://github.com/res-lucid/ndscape), which grades a sample through one binary decision
-per grade boundary, each with coefficients that can be read directly. It also includes the 2,110
-engine-oil samples used in the paper.
+[![PyPI](https://img.shields.io/pypi/v/oilanalysis.svg)](https://pypi.org/project/oilanalysis/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Data: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-blue.svg)](LICENSE-DATA)
+
+Engine oil lubricates an engine and carries heat and contaminants away from its parts. A used
+sample shows the condition of both the oil and the engine. Iron in the oil points to wear of ferrous
+parts, copper and lead to bearing wear, silicon to dirt ingress, and so on. Maintenance teams use
+these measurements to optimise oil changes and avoid engine breakdowns. Usually an expert reads each
+sample and gives it a grade, from normal to critical. This takes skill and time, so it is expensive
+to do for a large fleet, and because grading involves judgement, two experts can grade similar
+samples differently.
+
+Machine learning can help with this process: a classifier trained on past grades can grade new
+samples quickly and consistently, leaving experts more time for the difficult cases. `oilanalysis`
+trains such classifiers and tests them on engines held out from training. Its main model is a nested
+dichotomy of logistic regressions (ND-LR), fitted with
+[`ndscape`](https://github.com/res-lucid/ndscape), a Python package for nested dichotomies. ND-LR
+grades a sample through a series of two-way decisions, such as grade A against grades B, C and X,
+and each decision has coefficients that can be read directly. The package also measures how much
+common shortcuts in testing raise the scores, and lists the expert grades that several models agree
+should be different, so an expert can review them. It includes the 2,110 engine-oil samples used in
+the paper.
 
 ## Install
 
 Python 3.11 or later.
 
 ```bash
-pip install git+https://github.com/res-lucid/oilanalysis
+pip install oilanalysis
 ```
 
-This installs ndscape and the other dependencies, and the commands `oilanalysis-evaluate` and
+This installs `ndscape` and the other dependencies, and the commands `oilanalysis-evaluate` and
 `oilanalysis-report`. To reproduce the paper with the versions it used, clone the repository and
 install the pinned versions first:
 
@@ -66,7 +81,7 @@ nd.models[tree[0]][-1].coef_                 # coefficients at the N vs MS node
 `X_train` and `X_test` are numeric arrays without missing values. `oa.preprocessor(frame)` gives
 the imputation and scaling described above. `fit_tuned` tunes the cutoffs on engine-grouped inner
 folds of the training rows, and `columns=` restricts each node to a list of column positions.
-`nd` is an ndscape `ND`, so the rest of ndscape works on it. `oa.outer_split`, `oa.scores` and
+`nd` is an `ndscape` `ND`, so the rest of `ndscape` works on it. `oa.outer_split`, `oa.scores` and
 `oa.ESTIMATORS` give the paper's splits, metrics and comparison classifiers.
 
 `--tree` and `parse_tree` read `(N(MS))`, `(N,(M,S))` and `[N,[M,S]]` as the same tree.
@@ -132,7 +147,7 @@ needs `date`.
 In the CSVs an ND-LR is named by its tree, for example `(A(B(CX)))`. The reports call the
 `--tree` one ND-LR. The `--tree` ND-LR followed by ` soft` (`ND-LR soft` in the reports) assigns
 each sample the grade with the highest product of node probabilities instead of using tuned
-cutoffs. ndscape fits every ND-LR node, each on that node's feature columns, and computes the
+cutoffs. `ndscape` fits every ND-LR node, each on that node's feature columns, and computes the
 soft routing; the tuned cutoffs are applied in `oil.py`. `MLP` chooses its architecture and
 penalty on the inner folds and its epoch count on held-out training engines, trains on a
 class-balanced oversample, and averages five initialisations. It is the MLP in every experiment.
@@ -200,7 +215,7 @@ Each part can be run alone: `oilanalysis-report data`, `model`, `compare`, `leak
 
 ## Files
 
-- `oilanalysis/oil.py`: data loading, the paper's features, ND-LR fitting with ndscape, cutoff
+- `oilanalysis/oil.py`: data loading, the paper's features, ND-LR fitting with `ndscape`, cutoff
   routing, classifiers, splits
 - `oilanalysis/evaluate.py`: the experiments
 - `oilanalysis/report.py`: figures, LaTeX tables and printed numbers
