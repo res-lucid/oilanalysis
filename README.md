@@ -69,6 +69,11 @@ folds of the training rows, and `columns=` restricts each node to a list of colu
 `nd` is an ndscape `ND`, so the rest of ndscape works on it. `oa.outer_split`, `oa.scores` and
 `oa.ESTIMATORS` give the paper's splits, metrics and comparison classifiers.
 
+`--tree` and `parse_tree` read `(N(MS))`, `(N,(M,S))` and `[N,[M,S]]` as the same tree.
+`parse_tree` also takes it as nested tuples, `("N", ("M", "S"))`, or as a list of splits,
+`[(("N",), ("M", "S")), (("M",), ("S",))]`. The splits can be in depth-first, breadth-first or any
+other order, and tuples can hold grade positions in place of names, as in `(0, (1, 2))`.
+
 ## Commands
 
 `oilanalysis-evaluate` runs one experiment and writes one CSV to `--out` (default `results/`).

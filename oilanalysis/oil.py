@@ -80,6 +80,7 @@ def parse_args(ap):
     """Options left unset take the paper's values when the paper's features are built, and are
     empty when --features is given."""
     args = ap.parse_args()
+    args.tree = tree_name(parse_tree(args.tree, args.classes), args.classes)
     paper = {"only": ["V40_low:CX", "soot_z:CX"], "drop": ["is_truck:CX"],
              "without": [f"prev{c}" for c in args.classes],
              "keep": ["sample", "date", "analyst", "note"]}
@@ -220,19 +221,73 @@ def node_rule(args):
     return columns
 
 
-def parse_tree(text, classes):
-    """'(A(B(CX)))' -> its splits in preorder, each a (left class ids, right class ids) pair."""
-    tokens = iter(re.findall(r"[()]|[^\s()]+" if separator(classes) else r"\S", text))
+def bracketed(tree, classes):
+    """Nested tuples or lists of grades or grade positions -> the bracket string."""
+    if isinstance(tree, str):
+        return tree
+    if isinstance(tree, int):
+        return classes[tree]
+    left, right = tree
+    return f"({bracketed(left, classes)} {bracketed(right, classes)})"
+
+
+def is_split_list(tree, classes):
+    def side(s):
+        return isinstance(s, (tuple, list)) and all(isinstance(c, (str, int)) for c in s)
+    return len(tree) == len(classes) - 1 and all(
+        isinstance(split, (tuple, list)) and len(split) == 2 and all(map(side, split))
+        for split in tree)
+
+
+def nest(splits, classes):
+    """A list of (left, right) splits in any order -> nested tuples of grades."""
+    named = [[tuple(classes[c] if isinstance(c, int) else c for c in side) for side in split]
+             for split in splits]
+    children = {frozenset(left + right): (left, right) for left, right in named}
+
+    def grow(group):
+        if len(group) == 1:
+            return group[0]
+        left, right = children[frozenset(group)]
+        return grow(left), grow(right)
+    return grow(tuple(classes))
+
+
+def parse_tree(tree, classes):
+    """A nested dichotomy -> its splits in preorder, each a (left class ids, right class ids)
+    pair. The tree is one of:
+    - a string such as '(A(B(CX)))', '(A,(B,(C,X)))' or '[A,[B,[C,X]]]'
+    - nested tuples or lists such as ('A', ('B', ('C', 'X')))
+    - a list of splits in depth-first, breadth-first or any other order, such as
+      [((0,), (1, 2, 3)), ((1,), (2, 3)), ((2,), (3,))], which is how ndscape writes a tree
+    Tuples and lists can hold grades or their positions in classes."""
+    if not isinstance(tree, str) and is_split_list(tree, classes):
+        tree = nest(tree, classes)
+    name = r"[^\s,()\[\]]"
+    tokens = iter(re.findall(rf"[()\[\]]|{name}+" if separator(classes) else rf"[()\[\]]|{name}",
+                             bracketed(tree, classes)))
 
     def read():
         t = next(tokens)
-        if t != "(":
+        if t not in ("(", "["):
             return grade_ids(t, classes), []
         left, left_splits = read()
         right, right_splits = read()
         next(tokens)
         return left + right, [(left, right)] + left_splits + right_splits
     return read()[1]
+
+
+def tree_name(splits, classes):
+    """The splits written as ordered_trees writes them, which is how results name an ND-LR."""
+    children = {left + right: (left, right) for left, right in splits}
+
+    def write(side):
+        if side not in children:
+            return group_name(side, classes)
+        left, right = children[side]
+        return f"({write(left)}{separator(classes)}{write(right)})"
+    return write(splits[0][0] + splits[0][1])
 
 
 def ordered_trees(classes):
